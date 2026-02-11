@@ -21,7 +21,7 @@ def paginate(items: list, page: int, per_page: int = 10) -> dict:
         raise ValueError("per_page must be >= 1")
 
     total_items = len(items)
-    total_pages = max(1, (total_items // per_page) + 1)  # BUG: off-by-one for exact multiples
+    total_pages = max(1, (total_items + per_page - 1) // per_page)
 
     start = (page - 1) * per_page
     end = start + per_page
