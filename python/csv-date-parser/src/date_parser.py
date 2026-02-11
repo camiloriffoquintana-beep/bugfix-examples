@@ -43,6 +43,9 @@ def parse_date(raw: str) -> str:
     if not text:
         raise ValueError("Empty date string")
 
+    # Normalize Unicode whitespace (e.g., \xa0 from Excel CSV exports)
+    text = re.sub(r"\s+", " ", text).strip()
+
     # ISO: 2024-01-15
     m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", text)
     if m:
