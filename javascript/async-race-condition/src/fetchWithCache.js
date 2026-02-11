@@ -2,12 +2,16 @@
  * Fetch wrapper with in-memory cache.
  *
  * Caches successful responses to avoid redundant network requests.
+ * Handles concurrent requests for the same URL by deduplicating
+ * in-flight fetches.
  */
 
 const cache = new Map();
+const inFlight = new Map();
 
 /**
- * Fetch a URL with caching.
+ * Fetch a URL with caching. Concurrent calls for the same URL
+ * share a single network request.
  *
  * @param {string} url - The URL to fetch.
  * @param {object} [options] - Fetch options.
@@ -23,10 +27,21 @@ export async function fetchWithCache(url, options = {}) {
     return cached.data;
   }
 
-  // BUG: no deduplication — concurrent calls both trigger fetch()
-  const data = await _doFetch(url);
-  cache.set(url, { data, timestamp: Date.now() });
-  return data;
+  // Deduplicate concurrent requests for the same URL
+  if (inFlight.has(url)) {
+    return inFlight.get(url);
+  }
+
+  const promise = _doFetch(url);
+  inFlight.set(url, promise);
+
+  try {
+    const data = await promise;
+    cache.set(url, { data, timestamp: Date.now() });
+    return data;
+  } finally {
+    inFlight.delete(url);
+  }
 }
 
 async function _doFetch(url) {
@@ -42,4 +57,5 @@ async function _doFetch(url) {
  */
 export function clearCache() {
   cache.clear();
+  inFlight.clear();
 }
