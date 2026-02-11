@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-tests:
+    name: Python tests
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        example:
+          - python/off-by-one-pagination
+          - python/csv-date-parser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pytest
+        run: pip install pytest
+      - name: Run tests
+        working-directory: ${{ matrix.example }}
+        run: pytest tests/ -v
+
+  js-tests:
+    name: JavaScript tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        working-directory: javascript/async-race-condition
+        run: npm install
+      - name: Run tests
+        working-directory: javascript/async-race-condition
+        run: npm test
+
+  ts-tests:
+    name: TypeScript tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        working-directory: typescript/type-narrowing-null
+        run: npm install
+      - name: Type check
+        working-directory: typescript/type-narrowing-null
+        run: npx tsc --noEmit
+      - name: Run tests
+        working-directory: typescript/type-narrowing-null
+        run: npm test
