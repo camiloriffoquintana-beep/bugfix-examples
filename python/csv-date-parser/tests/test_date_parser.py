@@ -40,9 +40,15 @@ class TestExcelStyle:
         assert parse_date("15-Jan-2024") == "2024-01-15"
 
 
-class TestValidation:
+class TestEdgeCases:
+    """Edge cases that exposed the whitespace/encoding bug."""
+
     def test_leading_trailing_whitespace(self):
         assert parse_date("  2024-01-15  ") == "2024-01-15"
+
+    def test_non_breaking_space(self):
+        """CSV exports from Excel sometimes use \\xa0 instead of space."""
+        assert parse_date("Jan\u00a015, 2024") == "2024-01-15"  # BUG: was raising ValueError
 
     def test_empty_string_raises(self):
         with pytest.raises(ValueError, match="Empty date string"):
